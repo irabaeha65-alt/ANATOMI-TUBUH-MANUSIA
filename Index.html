@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Anatomi Tubuh - Kelas 5 SD</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Nunito untuk tampilan ramah anak & sangat terbaca -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Pengaturan Font Utama */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #fef3c7 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Tombol Gaya Game 3D / Bubble */
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-game:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-game:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* Animasi Melayang Halus */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Animasi Denyut Organ */
+        @keyframes pulse-organ {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .organ-interactive {
+            cursor: pointer;
+            transition: filter 0.2s ease, transform 0.2s ease;
+            transform-origin: center;
+            transform-box: fill-box;
+        }
+        .organ-interactive:hover {
+            filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.9)) brightness(1.08);
+            transform: scale(1.05);
+        }
+        .organ-active {
+            filter: drop-shadow(0 0 12px #facc15) brightness(1.1);
+            animation: pulse-organ 1.5s infinite ease-in-out;
+        }
+
+        /* Drop Zone pada Mode Pasang Organ */
+        .drop-zone {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .drop-zone:hover, .drop-zone.drag-over {
+            fill: rgba(250, 204, 21, 0.5) !important;
+            stroke: #eab308 !important;
+            stroke-width: 4px !important;
+        }
+
+        /* Kartu Organ yang Bisa di-Drag/Klik */
+        .organ-card {
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+        .organ-card:active {
+            cursor: grabbing;
+        }
+        .organ-card.selected {
+            ring: 4px solid #3b82f6;
+            transform: scale(1.05);
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+        }
+
+        /* Animasi Shake saat salah */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Animasi Pop saat muncul */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between">
+
+    <!-- Canvas Confetti untuk Perayaan Menang -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Toast / Kotak Pesan Notifikasi (Pengganti alert) -->
+    <div id="toast-container" class="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+        <div id="toast-box" class="px-6 py-3 rounded-2xl shadow-xl font-bold text-white flex items-center gap-3 text-base md:text-lg border-2 border-white/40">
+            <i id="toast-icon" class="fas fa-info-circle text-xl"></i>
+            <span id="toast-message">Pesan notifikasi</span>
+        </div>
+    </div>
+
+    <!-- HEADER / NAVBAR -->
+    <header class="bg-white/90 backdrop-blur-md shadow-sm border-b-2 border-sky-100 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <!-- Logo & Judul -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+                <div class="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-gradient-to-tr from-sky-500 to-teal-400 flex items-center justify-center text-white shadow-md">
+                    <i class="fas fa-user-md text-xl md:text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg md:text-2xl font-bold text-sky-700 leading-tight">Dokter Cilik Anatomi</h1>
+                    <p class="text-xs md:text-sm text-slate-500 font-semibold hidden sm:block">Belajar IPAS Kelas 5 SD</p>
+                </div>
+            </div>
+
+            <!-- Kontrol Kanan: Tombol Home & Mute Audio -->
+            <div class="flex items-center gap-2 md:gap-3">
+                <button id="btn-home" onclick="goHome()" class="hidden btn-game bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold px-3 py-2 md:px-4 md:py-2 rounded-xl text-sm md:text-base flex items-center gap-2 border-2 border-amber-300">
+                    <i class="fas fa-home"></i>
+                    <span class="hidden sm:inline">Menu Utama</span>
+                </button>
+
+                <button id="btn-sound" onclick="toggleSound()" class="btn-game bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold w-10 h-10 md:w-11 md:h-11 rounded-xl flex items-center justify-center border-2 border-sky-200" title="Suara On/Off">
+                    <i id="sound-icon" class="fas fa-volume-up text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 flex flex-col justify-center">
+
+        <!-- ========================================== -->
+        <!-- 1. LAYAR MULAI (START SCREEN)              -->
+        <!-- ========================================== -->
+        <section id="screen-home" class="animate-pop">
+            <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-sky-200 p-6 md:p-10 text-center relative overflow-hidden">
+                <!-- Dekorasi Latar -->
+                <div class="absolute -top-10 -left-10 w-36 h-36 bg-sky-100 rounded-full opacity-60 pointer-events-none"></div>
+                <div class="absolute -bottom-10 -right-10 w-44 h-44 bg-teal-100 rounded-full opacity-60 pointer-events-none"></div>
+
+                <!-- Badge Kelas 5 SD -->
+                <div class="inline-flex items-center gap-2 bg-teal-100 text-teal-800 font-extrabold px-4 py-1.5 rounded-full text-sm mb-4 border border-teal-300">
+                    <i class="fas fa-star text-amber-500"></i> Materi IPAS Kelas 5 SD
+                </div>
+
+                <h2 class="text-3xl md:text-5xl font-bold text-slate-800 mb-3">
+                    Ayo Jelajahi <span class="text-sky-600">Tubuh Manusia!</span>
+                </h2>
+                <p class="text-slate-600 text-base md:text-lg max-w-2xl mx-auto mb-8 font-medium">
+                    Kenali organ-organ hebat di dalam tubuh kita, pelajari cara kerjanya, dan uji kemampuanmu menjadi Dokter Cilik!
+                </p>
+
+                <!-- 3 Pilihan Mode Permainan -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                    
+                    <!-- Mode 1: Jelajah Organ -->
+                    <div onclick="startMode('explore')" class="btn-game cursor-pointer bg-gradient-to-b from-sky-50 to-sky-100 hover:from-sky-100 hover:to-sky-200 border-4 border-sky-300 rounded-3xl p-6 flex flex-col items-center text-center group">
+                        <div class="w-20 h-20 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-4xl mb-4 shadow-lg group-hover:scale-110 transition-transform">
+                            <i class="fas fa-search-plus"></i>
+                        </div>
+                        <span class="bg-sky-200 text-sky-800 text-xs font-extrabold px-3 py-1 rounded-full mb-2">MODE 1 • BELAJAR</span>
+                        <h3 class="text-2xl font-bold text-sky-900 mb-2">Jelajah Organ</h3>
+                        <p class="text-slate-600 text-sm font-medium mb-4 flex-grow">
+                            Klik setiap organ pada tubuh manusia untuk mengetahui fungsi dan fakta uniknya!
+                        </p>
+                        <div class="w-full py-2.5 bg-sky-500 text-white font-bold rounded-xl shadow">
+                            Mulai Belajar <i class="fas fa-arrow-right ml-1"></i>
+                        </div>
+                    </div>
+
+                    <!-- Mode 2: Tebak & Pasang Organ -->
+                    <div onclick="startMode('puzzle')" class="btn-game cursor-pointer bg-gradient-to-b from-emerald-50 to-emerald-100 hover:from-emerald-100 hover:to-emerald-200 border-4 border-emerald-300 rounded-3xl p-6 flex flex-col items-center text-center group">
+                        <div class="w-20 h-20 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-4xl mb-4 shadow-lg group-hover:scale-110 transition-transform">
+                            <i class="fas fa-puzzle-piece"></i>
+                        </div>
+                        <span class="bg-emerald-200 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full mb-2">MODE 2 • TANTANGAN</span>
+                        <h3 class="text-2xl font-bold text-emerald-900 mb-2">Pasang Organ</h3>
+                        <p class="text-slate-600 text-sm font-medium mb-4 flex-grow">
+                            Susun dan pasangkan organ-organ tubuh ke posisi yang tepat pada siluet tubuh!
+                        </p>
+                        <div class="w-full py-2.5 bg-emerald-500 text-white font-bold rounded-xl shadow">
+                            Main Pasang <i class="fas fa-arrow-right ml-1"></i>
+                        </div>
+                    </div>
+
+                    <!-- Mode 3: Kuis Dokter Cilik -->
+                    <div onclick="startMode('quiz')" class="btn-game cursor-pointer bg-gradient-to-b from-amber-50 to-amber-100 hover:from-amber-100 hover:to-amber-200 border-4 border-amber-300 rounded-3xl p-6 flex flex-col items-center text-center group">
+                        <div class="w-20 h-20 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-4xl mb-4 shadow-lg group-hover:scale-110 transition-transform">
+                            <i class="fas fa-stethoscope"></i>
+                        </div>
+                        <span class="bg-amber-200 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full mb-2">MODE 3 • UJIAN</span>
+                        <h3 class="text-2xl font-bold text-amber-900 mb-2">Kuis Dokter Cilik</h3>
+                        <p class="text-slate-600 text-sm font-medium mb-4 flex-grow">
+                            Jawab 10 pertanyaan seru seputar anatomi dan kesehatan untuk meraih gelar Dokter!
+                        </p>
+                        <div class="w-full py-2.5 bg-amber-500 text-white font-bold rounded-xl shadow">
+                            Ikuti Kuis <i class="fas fa-arrow-right ml-1"></i>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. MODE 1: JELAJAH ORGAN (ENSIKLOPEDIA)    -->
+        <!-- ========================================== -->
+        <section id="screen-explore" class="hidden animate-pop">
+            <div class="bg-white rounded-3xl shadow-xl border-4 border-sky-200 p-4 md:p-6">
+                <!-- Header Mode -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b-2 border-slate-100">
+                    <div>
+                        <span class="bg-sky-100 text-sky-700 font-bold text-xs px-3 py-1 rounded-full">MODE ENSIKLOPEDIA</span>
+                        <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mt-1">Jelajah Organ Tubuh</h2>
+                    </div>
+                    <!-- Toggle Rangka / Organ Dalam -->
+                    <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-2xl">
+                        <button id="tab-organs" onclick="setExploreLayer('organs')" class="px-4 py-2 rounded-xl font-bold text-sm bg-sky-500 text-white shadow transition">
+                            <i class="fas fa-heart mr-1"></i> Organ Dalam
+                        </button>
+                        <button id="tab-skeleton" onclick="setExploreLayer('skeleton')" class="px-4 py-2 rounded-xl font-bold text-sm text-slate-600 hover:bg-slate-200 transition">
+                            <i class="fas fa-bone mr-1"></i> Rangka / Tulang
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grid Konten: Kiri SVG Tubuh, Kanan Panel Info -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    
+                    <!-- Kolom Kiri: Visual Tubuh Manusia SVG (5 kolom) -->
+                    <div class="lg:col-span-5 bg-gradient-to-b from-sky-50 to-indigo-50 rounded-3xl p-4 border-2 border-sky-100 flex flex-col items-center relative">
+                        <p class="text-xs font-bold text-sky-700 bg-white/80 px-3 py-1 rounded-full mb-2 shadow-sm">
+                            <i class="fas fa-hand-pointer mr-1"></i> Klik organ pada gambar tubuh di bawah!
+                        </p>
+                        
+                        <!-- Container SVG Interaktif -->
+                        <div id="explore-svg-container" class="w-full max-w-[300px] mx-auto">
+                            <!-- SVG di-inject oleh JavaScript agar selalu sinkron & bersih -->
+                        </div>
+
+                        <!-- Tombol Cepat Pilih Organ (Mobile Friendly) -->
+                        <div class="w-full mt-3 pt-3 border-t border-sky-200/60">
+                            <p class="text-xs font-bold text-slate-500 text-center mb-2">Atau pilih langsung daftar organ:</p>
+                            <div id="explore-quick-pills" class="flex flex-wrap justify-center gap-1.5">
+                                <!-- Pills di-generate JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Kartu Ensiklopedia Detail (7 kolom) -->
+                    <div class="lg:col-span-7 flex flex-col justify-between h-full">
+                        <div id="explore-info-card" class="bg-slate-50 rounded-3xl p-6 border-2 border-slate-200 min-h-[380px] flex flex-col justify-between">
+                            <!-- Konten detail organ di-render via JS -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. MODE 2: TEBAK & PASANG ORGAN (PUZZLE)   -->
+        <!-- ========================================== -->
+        <section id="screen-puzzle" class="hidden animate-pop">
+            <div class="bg-white rounded-3xl shadow-xl border-4 border-emerald-200 p-4 md:p-6">
+                <!-- Status Bar Atas -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b-2 border-slate-100">
+                    <div>
+                        <span class="bg-emerald-100 text-emerald-700 font-bold text-xs px-3 py-1 rounded-full">MODE TANTANGAN</span>
+                        <h2 class="text-xl md:text-2xl font-bold text-slate-800">Pasang Organ ke Posisinya!</h2>
+                    </div>
+
+                    <!-- Indikator Nyawa & Skor -->
+                    <div class="flex items-center gap-4">
+                        <div class="bg-rose-50 border-2 border-rose-200 px-3 py-1.5 rounded-2xl flex items-center gap-1.5" title="Kesempatan / Nyawa">
+                            <span class="text-xs font-bold text-rose-700 mr-1">Nyawa:</span>
+                            <div id="puzzle-lives" class="flex gap-1 text-rose-500 text-lg">
+                                <i class="fas fa-heart"></i>
+                                <i class="fas fa-heart"></i>
+                                <i class="fas fa-heart"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-amber-50 border-2 border-amber-200 px-4 py-1.5 rounded-2xl flex items-center gap-2">
+                            <i class="fas fa-star text-amber-500"></i>
+                            <span class="font-extrabold text-amber-800"><span id="puzzle-progress">0</span> / 8</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Petunjuk Cara Bermain -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mb-5 text-center text-sm md:text-base text-emerald-900 font-semibold">
+                    <i class="fas fa-lightbulb text-amber-500 mr-1"></i>
+                    <strong>Cara Main:</strong> Tarik (<em>drag</em>) organ ke lingkaran target di tubuh, <strong>ATAU</strong> klik kartu organ lalu klik lingkaran posisi di tubuh!
+                </div>
+
+                <!-- Area Permainan Puzzle -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    
+                    <!-- Kiri: Siluet Tubuh dengan Target Lingkaran (6 kolom) -->
+                    <div class="lg:col-span-6 bg-gradient-to-b from-slate-50 to-emerald-50/50 rounded-3xl p-4 border-2 border-emerald-100 flex flex-col items-center">
+                        <div id="puzzle-svg-container" class="w-full max-w-[310px] mx-auto">
+                            <!-- SVG Siluet + Drop Zones di-inject via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Kanan: Pilihan Organ yang Harus Dipasang (6 kolom) -->
+                    <div class="lg:col-span-6">
+                        <h3 class="font-bold text-slate-700 mb-3 text-lg flex items-center gap-2">
+                            <i class="fas fa-toolbox text-emerald-600"></i> Kotak Organ (Pilih & Pasang):
+                        </h3>
+                        <div id="puzzle-tray" class="grid grid-cols-2 sm:grid-cols-2 gap-3">
+                            <!-- Kartu Organ di-inject via JS -->
+                        </div>
+
+                        <!-- Tombol Reset Puzzle -->
+                        <div class="mt-6 flex justify-end">
+                            <button onclick="initPuzzleMode()" class="btn-game bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2 rounded-xl text-sm flex items-center gap-2">
+                                <i class="fas fa-redo"></i> Ulangi Permainan
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. MODE 3: KUIS DOKTER CILIK               -->
+        <!-- ========================================== -->
+        <section id="screen-quiz" class="hidden animate-pop">
+            <div class="bg-white rounded-3xl shadow-xl border-4 border-amber-200 p-5 md:p-8 max-w-3xl mx-auto">
+                
+                <!-- Container Soal Aktif -->
+                <div id="quiz-active-container">
+                    <!-- Header Kuis: Progress & Skor -->
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="bg-amber-100 text-amber-800 font-extrabold px-4 py-1.5 rounded-full text-sm">
+                            Pertanyaan <span id="quiz-q-num">1</span> dari 10
+                        </span>
+                        <div class="flex items-center gap-2 bg-sky-50 border-2 border-sky-200 px-4 py-1.5 rounded-full">
+                            <i class="fas fa-award text-sky-600"></i>
+                            <span class="font-extrabold text-sky-800">Skor: <span id="quiz-score">0</span></span>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden mb-6 border border-slate-200">
+                        <div id="quiz-progress-bar" class="bg-gradient-to-r from-amber-400 to-orange-500 h-full transition-all duration-300" style="width: 10%;"></div>
+                    </div>
+
+                    <!-- Kotak Pertanyaan -->
+                    <div class="bg-gradient-to-br from-sky-50 to-indigo-50 border-2 border-sky-200 rounded-2xl p-5 md:p-6 mb-6">
+                        <div class="flex items-start gap-4">
+                            <div id="quiz-q-icon" class="w-12 h-12 rounded-2xl bg-sky-500 text-white flex-shrink-0 flex items-center justify-center text-2xl shadow">
+                                <i class="fas fa-question"></i>
+                            </div>
+                            <h3 id="quiz-question-text" class="text-lg md:text-xl font-bold text-slate-800 leading-snug">
+                                Memuat pertanyaan...
+                            </h3>
+                        </div>
+                    </div>
+
+                    <!-- Pilihan Jawaban -->
+                    <div id="quiz-options" class="grid grid-cols-1 gap-3 mb-6">
+                        <!-- Tombol opsi A, B, C, D di-inject via JS -->
+                    </div>
+
+                    <!-- Kotak Penjelasan Instan (Muncul setelah menjawab) -->
+                    <div id="quiz-feedback" class="hidden rounded-2xl p-4 mb-6 border-2 animate-pop">
+                        <div class="flex items-start gap-3">
+                            <i id="quiz-feedback-icon" class="fas fa-check-circle text-2xl mt-0.5"></i>
+                            <div>
+                                <h4 id="quiz-feedback-title" class="font-extrabold text-lg">Jawaban Benar!</h4>
+                                <p id="quiz-feedback-desc" class="text-sm md:text-base mt-1 font-medium"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Lanjut -->
+                    <div class="flex justify-end">
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden btn-game bg-sky-500 hover:bg-sky-600 text-white font-bold px-6 py-3 rounded-2xl text-base md:text-lg flex items-center gap-2">
+                            Lanjut Soal Berikutnya <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Container Hasil Akhir Kuis -->
+                <div id="quiz-result-container" class="hidden text-center py-4 animate-pop">
+                    <div id="result-badge-icon" class="w-28 h-28 mx-auto rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 text-white flex items-center justify-center text-6xl shadow-xl mb-4 border-4 border-white animate-float">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                    <span class="bg-amber-100 text-amber-800 font-extrabold px-4 py-1 rounded-full text-sm">HASIL KUIS DOKTER CILIK</span>
+                    <h2 id="result-title" class="text-3xl md:text-4xl font-bold text-slate-800 mt-2 mb-2">Profesor Anatomi!</h2>
+                    <p id="result-subtitle" class="text-slate-600 font-medium max-w-md mx-auto mb-6">
+                        Luar biasa! Kamu sangat memahami organ tubuh manusia dan cara menjaganya.
+                    </p>
+
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-3xl p-6 max-w-sm mx-auto mb-8">
+                        <p class="text-sm font-bold text-slate-500 uppercase tracking-wider">Nilai Akhir Kamu</p>
+                        <div class="text-5xl font-extrabold text-sky-600 my-2"><span id="result-final-score">100</span></div>
+                        <p class="text-sm font-semibold text-slate-600">Benar <span id="result-correct-count" class="text-emerald-600 font-bold">10</span> dari 10 soal</p>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-4">
+                        <button onclick="initQuizMode()" class="btn-game bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold px-6 py-3 rounded-2xl flex items-center gap-2">
+                            <i class="fas fa-redo"></i> Main Kuis Lagi
+                        </button>
+                        <button onclick="goHome()" class="btn-game bg-sky-500 hover:bg-sky-600 text-white font-bold px-6 py-3 rounded-2xl flex items-center gap-2">
+                            <i class="fas fa-home"></i> Kembali ke Menu
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL KEMENANGAN PUZZLE -->
+    <div id="puzzle-win-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-emerald-400 max-w-md w-full p-6 md:p-8 text-center shadow-2xl animate-pop">
+            <div class="w-24 h-24 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-5xl mb-4 animate-float">
+                <i class="fas fa-medal"></i>
+            </div>
+            <h3 class="text-3xl font-bold text-slate-800 mb-2">Hebat Sekali!</h3>
+            <p class="text-slate-600 font-medium mb-6">
+                Kamu berhasil memasang semua organ tubuh manusia ke posisi yang tepat!
+            </p>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="closePuzzleModal(); initPuzzleMode();" class="btn-game bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-3 rounded-2xl">
+                    <i class="fas fa-redo mr-1"></i> Main Lagi
+                </button>
+                <button onclick="closePuzzleModal(); goHome();" class="btn-game bg-sky-500 hover:bg-sky-600 text-white font-bold px-5 py-3 rounded-2xl">
+                    <i class="fas fa-home mr-1"></i> Menu Utama
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="text-center py-4 text-slate-500 text-xs md:text-sm font-semibold">
+        Media Pembelajaran Interaktif IPAS Kelas 5 SD • Anatomi Tubuh Manusia
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT: DATA, AUDIO, SVG & LOGIKA GAME -->
+    <!-- ========================================== -->
+    <script>
+        /* =====================================================================
+           1. SISTEM AUDIO (WEB AUDIO API - TANPA FILE EKSTERNAL)
+           ===================================================================== */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            if (soundEnabled) {
+                icon.className = 'fas fa-volume-up text-lg';
+                playSound('click');
+                showToast('Suara diaktifkan', 'info');
+            } else {
+                icon.className = 'fas fa-volume-mute text-lg text-slate-400';
+                showToast('Suara dimatikan', 'info');
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    // Bunyi klik lembut
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'correct') {
+                    // Bunyi Ding! ceria
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(587.33, now); // D5
+                    osc.frequency.setValueAtTime(880, now + 0.1); // A5
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'wrong') {
+                    // Bunyi Buzz rendah lembut
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(130, now + 0.25);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } else if (type === 'win') {
+                    // Fanfare kemenangan (C-E-G-C)
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.setValueAtTime(freq, now + idx * 0.12);
+                        g.gain.setValueAtTime(0.22, now + idx * 0.12);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.35);
+                        o.start(now + idx * 0.12);
+                        o.stop(now + idx * 0.12 + 0.35);
+                    });
+                }
+            } catch (e) {
+                console.warn('Audio tidak didukung:', e);
+            }
+        }
+
+        /* =====================================================================
+           2. DATABASE ANATOMI ORGAN (KURIKULUM IPAS KELAS 5 SD)
+           ===================================================================== */
+        const ORGANS_DATA = {
+            otak: {
+                id: 'otak',
+                name: 'Otak',
+                system: 'Sistem Saraf',
+                color: '#f472b6',
+                badgeBg: 'bg-pink-100 text-pink-800',
+                icon: 'fa-brain',
+                location: 'Di dalam rongga kepala (dilindungi tulang tengkorak)',
+                functionDesc: 'Otak adalah pusat kendali seluruh tubuh kita! Otak mengatur cara kita berpikir, belajar, mengingat, merasakan emosi, serta memerintahkan tubuh untuk bergerak dan bernapas.',
+                funFact: 'Tahukah kamu? Otak manusia terdiri dari miliaran sel saraf kecil dan tetap aktif bekerja bahkan saat kita sedang tidur nyenyak!',
+                healthTip: 'Jaga otakmu dengan tidur cukup (8-10 jam), makan ikan dan kacang-kacangan, serta pakai helm saat bersepeda.',
+                targetX: 150,
+                targetY: 58,
+                isSkeleton: false
+            },
+            paru: {
+                id: 'paru',
+                name: 'Paru-Paru',
+                system: 'Sistem Pernapasan',
+                color: '#fb7185',
+                badgeBg: 'bg-rose-100 text-rose-800',
+                icon: 'fa-lungs',
+                location: 'Di dalam rongga dada (kanan dan kiri)',
+                functionDesc: 'Paru-paru berfungsi sebagai tempat pertukaran udara. Saat kita menarik napas, paru-paru mengambil oksigen (O₂) dari udara dan mengeluarkan karbon dioksida (CO₂) saat kita mengembuskan napas.',
+                funFact: 'Tahukah kamu? Paru-paru sebelah kiri ukurannya sedikit lebih kecil daripada paru-paru kanan agar memberi ruang bagi jantung!',
+                healthTip: 'Hindari asap rokok dan polusi udara, rajin berolahraga, dan hirup udara segar di pagi hari.',
+                targetX: 150,
+                targetY: 162,
+                isSkeleton: false
+            },
+            jantung: {
+                id: 'jantung',
+                name: 'Jantung',
+                system: 'Sistem Peredaran Darah',
+                color: '#ef4444',
+                badgeBg: 'bg-red-100 text-red-800',
+                icon: 'fa-heart',
+                location: 'Di rongga dada agak ke sebelah kiri',
+                functionDesc: 'Jantung bekerja seperti pompa yang tidak pernah berhenti! Tugasnya memompa darah yang membawa oksigen dan sari-sari makanan ke seluruh bagian tubuh.',
+                funFact: 'Tahukah kamu? Ukuran jantungmu kira-kira sebesar kepalan tanganmu sendiri, dan berdetak sekitar 100.000 kali setiap hari!',
+                healthTip: 'Kurangi makanan terlalu berlemak, rajin berlari atau bersepeda, dan perbanyak makan sayur serta buah.',
+                targetX: 162,
+                targetY: 168,
+                isSkeleton: false
+            },
+            hati: {
+                id: 'hati',
+                name: 'Hati (Liver)',
+                system: 'Sistem Pencernaan & Ekskresi',
+                color: '#b45309',
+                badgeBg: 'bg-amber-100 text-amber-900',
+                icon: 'fa-shield-alt',
+                location: 'Di rongga perut bagian kanan atas, di bawah diafragma',
+                functionDesc: 'Hati adalah organ dalam terbesar yang bertugas menyaring racun dari darah, menyimpan energi cadangan, dan menghasilkan cairan empedu untuk membantu mencerna lemak.',
+                funFact: 'Tahukah kamu? Hati adalah satu-satunya organ dalam tubuh manusia yang bisa menumbuhkan kembali bagiannya yang rusak!',
+                healthTip: 'Minum air putih yang cukup, hindari jajanan dengan pewarna buatan berlebihan, dan cuci tangan sebelum makan.',
+                targetX: 132,
+                targetY: 208,
+                isSkeleton: false
+            },
+            lambung: {
+                id: 'lambung',
+                name: 'Lambung',
+                system: 'Sistem Pencernaan',
+                color: '#f59e0b',
+                badgeBg: 'bg-orange-100 text-orange-800',
+                icon: 'fa-utensils',
+                location: 'Di rongga perut bagian kiri atas',
+                functionDesc: 'Lambung berbentuk seperti kantong elastis yang mengaduk dan melumatkan makanan menggunakan asam lambung dan enzim menjadi bubur halus agar mudah diserap tubuh.',
+                funFact: 'Tahukah kamu? Asam di dalam lambung sangat kuat untuk membunuh kuman yang ikut masuk bersama makanan!',
+                healthTip: 'Makanlah secara teratur tepat waktu, kunyah makanan hingga halus, dan jangan langsung tidur setelah makan.',
+                targetX: 168,
+                targetY: 215,
+                isSkeleton: false
+            },
+            ginjal: {
+                id: 'ginjal',
+                name: 'Ginjal',
+                system: 'Sistem Ekskresi (Pembuangan)',
+                color: '#8b5cf6',
+                badgeBg: 'bg-purple-100 text-purple-800',
+                icon: 'fa-tint',
+                location: 'Di pinggang bagian belakang (sepasang kanan dan kiri)',
+                functionDesc: 'Ginjal berbentuk seperti kacang merah. Tugasnya menyaring kotoran dan zat sisa dari dalam darah, lalu membuangnya keluar tubuh bersama air dalam bentuk urine (air seni).',
+                funFact: 'Tahukah kamu? Ginjal menyaring sekitar 120 hingga 150 liter darah setiap harinya agar tubuh kita tetap bersih!',
+                healthTip: 'Minum air putih minimal 6-8 gelas sehari dan jangan suka menahan buang air kecil.',
+                targetX: 150,
+                targetY: 242,
+                isSkeleton: false
+            },
+            usus_halus: {
+                id: 'usus_halus',
+                name: 'Usus Halus',
+                system: 'Sistem Pencernaan',
+                color: '#ec4899',
+                badgeBg: 'bg-fuchsia-100 text-fuchsia-800',
+                icon: 'fa-wave-square',
+                location: 'Di bagian tengah rongga perut',
+                functionDesc: 'Usus halus adalah saluran panjang yang berkelok-kelok. Di sinilah sari-sari makanan (vitamin, protein, karbohidrat) diserap oleh darah untuk diedarkan ke seluruh tubuh.',
+                funFact: 'Tahukah kamu? Jika direntangkan lurus, panjang usus halus orang dewasa bisa mencapai 6 meter, lho!',
+                healthTip: 'Makan makanan bergizi seimbang dan bersih agar tidak terkena sakit perut atau diare.',
+                targetX: 150,
+                targetY: 272,
+                isSkeleton: false
+            },
+            usus_besar: {
+                id: 'usus_besar',
+                name: 'Usus Besar',
+                system: 'Sistem Pencernaan',
+                color: '#d97706',
+                badgeBg: 'bg-yellow-100 text-yellow-800',
+                icon: 'fa-recycle',
+                location: 'Mengelilingi usus halus di rongga perut',
+                functionDesc: 'Usus besar bertugas menyerap kembali air dan garam mineral dari sisa-sisa makanan, lalu memadatkannya menjadi feses (tinja) untuk dibuang keluar tubuh.',
+                funFact: 'Tahukah kamu? Di dalam usus besar terdapat miliaran bakteri baik yang membantu membusukkan sisa makanan dan menghasilkan vitamin K!',
+                healthTip: 'Perbanyak makan makanan berserat seperti sayur-sayuran, pepaya, pisang, dan minum air putih agar tidak sembelit.',
+                targetX: 150,
+                targetY: 295,
+                isSkeleton: false
+            },
+            rangka: {
+                id: 'rangka',
+                name: 'Rangka & Tulang',
+                system: 'Sistem Gerak',
+                color: '#64748b',
+                badgeBg: 'bg-slate-200 text-slate-800',
+                icon: 'fa-bone',
+                location: 'Tersusun rapi dari kepala hingga ujung kaki',
+                functionDesc: 'Rangka manusia terdiri dari 206 tulang yang saling terhubung. Fungsinya memberi bentuk tubuh, menegakkan tubuh, tempat melekatnya otot, serta melindungi organ lunak (tengkorak melindungi otak, tulang rusuk melindungi jantung & paru-paru).',
+                funFact: 'Tahukah kamu? Tulang paha adalah tulang terpanjang dan terkuat di tubuh manusia, sedangkan tulang terkecil ada di dalam telinga!',
+                healthTip: 'Minum susu berkalsium, berjemur di sinar matahari pagi (Vitamin D), dan duduklah dengan posisi tegak.',
+                targetX: 150,
+                targetY: 180,
+                isSkeleton: true
+            }
+        };
+
+        /* =====================================================================
+           3. BANK SOAL KUIS DOKTER CILIK (10 SOAL KELAS 5 SD)
+           ===================================================================== */
+        const QUIZ_QUESTIONS = [
+            {
+                question: "Organ tubuh yang berfungsi memompa darah ke seluruh tubuh tanpa pernah berhenti adalah...",
+                icon: "fa-heart",
+                options: ["Paru-paru", "Jantung", "Lambung", "Ginjal"],
+                correctIndex: 1,
+                explanation: "Jantung bekerja seperti pompa yang mengalirkan darah kaya oksigen dan sari makanan ke seluruh bagian tubuh."
+            },
+            {
+                question: "Saat kita bernapas, organ tempat terjadinya pertukaran oksigen (O₂) dan karbon dioksida (CO₂) adalah...",
+                icon: "fa-lungs",
+                options: ["Hati", "Usus Halus", "Paru-paru", "Otak"],
+                correctIndex: 2,
+                explanation: "Paru-paru menyerap oksigen dari udara yang kita hirup dan mengeluarkan karbon dioksida saat kita mengembuskan napas."
+            },
+            {
+                question: "Di dalam sistem pencernaan, sari-sari makanan diserap oleh tubuh paling banyak di bagian...",
+                icon: "fa-utensils",
+                options: ["Usus Halus", "Usus Besar", "Kerongkongan", "Lambung"],
+                correctIndex: 0,
+                explanation: "Usus halus memiliki dinding berlipat-lipat yang bertugas menyerap sari-sari makanan ke dalam aliran darah."
+            },
+            {
+                question: "Rangka kepala (tulang tengkorak) memiliki fungsi yang sangat penting, yaitu untuk melindungi...",
+                icon: "fa-brain",
+                options: ["Jantung dan Paru-paru", "Lambung dan Hati", "Otak dan Mata", "Ginjal dan Usus"],
+                correctIndex: 2,
+                explanation: "Tulang tengkorak sangat keras karena bertugas melindungi otak yang lunak dan organ indra di kepala."
+            },
+            {
+                question: "Organ yang berbentuk seperti kacang merah dan bertugas menyaring kotoran dari darah menjadi urine adalah...",
+                icon: "fa-tint",
+                options: ["Lambung", "Hati", "Ginjal", "Paru-paru"],
+                correctIndex: 2,
+                explanation: "Sepasang ginjal kita menyaring zat sisa dari darah dan membuangnya bersama air dalam bentuk urine."
+            },
+            {
+                question: "Budi sering jajan sembarangan dan jarang makan makanan berserat sehingga ia mengalami sembelit (susah buang air besar). Organ yang terganggu penyerapan airnya adalah...",
+                icon: "fa-apple-alt",
+                options: ["Usus Besar", "Jantung", "Otak", "Paru-paru"],
+                correctIndex: 0,
+                explanation: "Usus besar mengatur kadar air pada sisa makanan. Kurang serat dan air membuat feses keras sehingga sulit dikeluarkan."
+            },
+            {
+                question: "Organ yang menghasilkan asam untuk membunuh kuman pada makanan serta melumatkan makanan menjadi bubur adalah...",
+                icon: "fa-hamburger",
+                options: ["Paru-paru", "Lambung", "Ginjal", "Tulang Rusuk"],
+                correctIndex: 1,
+                explanation: "Lambung mencerna makanan secara mekanik (mengaduk) dan kimiawi menggunakan asam lambung serta enzim."
+            },
+            {
+                question: "Organ dalam terbesar di tubuh kita yang berfungsi menawarkan racun yang masuk ke dalam darah adalah...",
+                icon: "fa-shield-alt",
+                options: ["Hati (Liver)", "Jantung", "Usus Halus", "Otak"],
+                correctIndex: 0,
+                explanation: "Hati (liver) bekerja menyaring zat beracun dari darah dan menghasilkan empedu untuk membantu mencerna lemak."
+            },
+            {
+                question: "Kebiasaan baik berikut ini yang paling tepat untuk menjaga kesehatan paru-paru adalah...",
+                icon: "fa-running",
+                options: ["Menahan buang air kecil", "Menghindari asap rokok dan rajin berolahraga", "Makan makanan yang terlalu pedas", "Tidur larut malam setiap hari"],
+                correctIndex: 1,
+                explanation: "Asap rokok dan polusi dapat merusak paru-paru. Olahraga teratur melatih kapasitas pernapasan agar tetap kuat."
+            },
+            {
+                question: "Pusat pengendali seluruh aktivitas tubuh, tempat kita berpikir, mengingat, dan merasakan sesuatu adalah...",
+                icon: "fa-lightbulb",
+                options: ["Jantung", "Otak", "Hati", "Lambung"],
+                correctIndex: 1,
+                explanation: "Otak adalah pusat sistem saraf yang mengatur semua gerakan sadar maupun tidak sadar di tubuh kita."
+            }
+        ];
+
+        /* =====================================================================
+           4. RENDER ILUSTRASI SVG TUBUH MANUSIA RAMAH ANAK
+           ===================================================================== */
+        function getHumanBodySVG(mode = 'explore', layer = 'organs') {
+            // Siluet tubuh anak yang ramah, simetris, dan jelas
+            const baseSilhouette = `
+                <!-- Siluet Tubuh Anak -->
+                <g id="body-silhouette">
+                    <!-- Kepala & Leher -->
+                    <circle cx="150" cy="62" r="38" fill="#fde68a" stroke="#f59e0b" stroke-width="3"/>
+                    <!-- Telinga -->
+                    <circle cx="110" cy="64" r="7" fill="#fcd34d" stroke="#f59e0b" stroke-width="2"/>
+                    <circle cx="190" cy="64" r="7" fill="#fcd34d" stroke="#f59e0b" stroke-width="2"/>
+                    <!-- Rambut Ceria -->
+                    <path d="M113 55 C113 22, 187 22, 187 55 C180 35, 120 35, 113 55 Z" fill="#475569"/>
+                    <!-- Leher -->
+                    <rect x="137" y="96" width="26" height="22" rx="6" fill="#fde68a" stroke="#f59e0b" stroke-width="2.5"/>
+                    <!-- Badan / Torso & Lengan -->
+                    <path d="M95 130 C95 115, 205 115, 205 130 L225 225 C228 235, 214 240, 208 230 L195 170 L195 320 C195 332, 105 332, 105 320 L105 170 L92 230 C86 240, 72 235, 75 225 Z" 
+                          fill="#fef3c7" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Area Rongga Dada & Perut (Latar dalam tubuh) -->
+                    <path d="M114 132 C114 124, 186 124, 186 132 L186 310 C186 318, 114 318, 114 310 Z" 
+                          fill="#fffbeb" stroke="#fde68a" stroke-width="2"/>
+                </g>
+            `;
+
+            if (mode === 'explore' && layer === 'skeleton') {
+                // Tampilan Rangka / Tulang Interaktif
+                return `
+                <svg viewBox="0 0 300 350" class="w-full h-auto drop-shadow-md">
+                    ${baseSilhouette}
+                    <g id="skeleton-group" class="organ-interactive" onclick="selectExploreOrgan('rangka')">
+                        <!-- Tengkorak -->
+                        <circle cx="150" cy="60" r="28" fill="#f8fafc" stroke="#64748b" stroke-width="3"/>
+                        <circle cx="140" cy="57" r="5" fill="#475569"/>
+                        <circle cx="160" cy="57" r="5" fill="#475569"/>
+                        <path d="M143 72 L157 72" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+                        
+                        <!-- Tulang Belakang -->
+                        <rect x="145" y="90" width="10" height="195" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="2.5"/>
+                        
+                        <!-- Tulang Selangka & Bahu -->
+                        <path d="M112 128 L188 128" stroke="#f8fafc" stroke-width="8" stroke-linecap="round"/>
+                        <path d="M112 128 L188 128" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+
+                        <!-- Tulang Rusuk (Sangkar Dada) -->
+                        <g stroke="#64748b" stroke-width="2.5" fill="#f8fafc">
+                            <rect x="122" y="138" width="56" height="10" rx="5"/>
+                            <rect x="120" y="154" width="60" height="10" rx="5"/>
+                            <rect x="122" y="170" width="56" height="10" rx="5"/>
+                            <rect x="126" y="186" width="48" height="10" rx="5"/>
+                        </g>
+                        <!-- Tulang Dada (Sternum) -->
+                        <rect x="145" y="134" width="10" height="65" rx="4" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+
+                        <!-- Tulang Lengan -->
+                        <line x1="108" y1="132" x2="86" y2="220" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>
+                        <line x1="108" y1="132" x2="86" y2="220" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="192" y1="132" x2="214" y2="220" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>
+                        <line x1="192" y1="132" x2="214" y2="220" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+
+                        <!-- Tulang Panggul (Pelvis) -->
+                        <path d="M122 275 C115 295, 135 310, 150 300 C165 310, 185 295, 178 275 C168 268, 132 268, 122 275 Z" 
+                              fill="#f8fafc" stroke="#64748b" stroke-width="3"/>
+                    </g>
+                </svg>`;
+            }
+
+            if (mode === 'explore') {
+                // Tampilan Organ Dalam Interaktif
+                return `
+                <svg viewBox="0 0 300 350" class="w-full h-auto drop-shadow-md">
+                    ${baseSilhouette}
+
+                    <!-- 1. OTAK -->
+                    <g id="svg-organ-otak" class="organ-interactive" onclick="selectExploreOrgan('otak')">
+                        <path d="M126 56 C126 36, 174 36, 174 56 C176 66, 166 72, 150 70 C134 72, 124 66, 126 56 Z" 
+                              fill="#f472b6" stroke="#be185d" stroke-width="2.5"/>
+                        <path d="M150 39 L150 69 M134 48 Q142 54 136 62 M166 48 Q158 54 164 62" 
+                              stroke="#fbcfe8" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- Tenggorokan / Trakea (Dekorasi) -->
+                    <rect x="146" y="96" width="8" height="42" rx="3" fill="#fda4af" stroke="#e11d48" stroke-width="1.5"/>
+
+                    <!-- 2. PARU-PARU -->
+                    <g id="svg-organ-paru" class="organ-interactive" onclick="selectExploreOrgan('paru')">
+                        <!-- Paru Kanan (di kiri gambar) -->
+                        <path d="M144 135 C126 135, 118 155, 118 182 C118 190, 142 190, 144 182 Z" 
+                              fill="#fb7185" stroke="#be123c" stroke-width="2.5"/>
+                        <!-- Paru Kiri (di kanan gambar) -->
+                        <path d="M156 135 C174 135, 182 155, 182 182 C182 190, 158 190, 156 182 Z" 
+                              fill="#fb7185" stroke="#be123c" stroke-width="2.5"/>
+                    </g>
+
+                    <!-- 3. JANTUNG (Di antara paru-paru agak ke kiri tubuh/kanan gambar) -->
+                    <g id="svg-organ-jantung" class="organ-interactive" onclick="selectExploreOrgan('jantung')">
+                        <path d="M157 156 C152 150, 144 154, 146 163 C148 171, 158 178, 161 180 C164 178, 172 170, 172 162 C172 154, 163 150, 157 156 Z" 
+                              fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+                    </g>
+
+                    <!-- 4. GINJAL (Di belakang agak samping agar mudah diklik) -->
+                    <g id="svg-organ-ginjal" class="organ-interactive" onclick="selectExploreOrgan('ginjal')">
+                        <ellipse cx="127" cy="240" rx="8" ry="13" transform="rotate(-10 127 240)" fill="#8b5cf6" stroke="#5b21b6" stroke-width="2"/>
+                        <ellipse cx="173" cy="240" rx="8" ry="13" transform="rotate(10 173 240)" fill="#8b5cf6" stroke="#5b21b6" stroke-width="2"/>
+                    </g>
+
+                    <!-- 5. HATI / LIVER (Kanan tubuh / kiri gambar) -->
+                    <g id="svg-organ-hati" class="organ-interactive" onclick="selectExploreOrgan('hati')">
+                        <path d="M120 196 C120 190, 156 190, 158 198 C158 206, 134 222, 122 216 C118 212, 118 202, 120 196 Z" 
+                              fill="#b45309" stroke="#78350f" stroke-width="2.5"/>
+                    </g>
+
+                    <!-- 6. LAMBUNG (Kiri tubuh / kanan gambar) -->
+                    <g id="svg-organ-lambung" class="organ-interactive" onclick="selectExploreOrgan('lambung')">
+                        <path d="M154 198 C168 194, 180 204, 177 218 C174 228, 156 228, 151 220 C148 214, 154 208, 154 198 Z" 
+                              fill="#f59e0b" stroke="#b45309" stroke-width="2.5"/>
+                    </g>
+
+                    <!-- 7. USUS BESAR (Membingkai bagian bawah perut) -->
+                    <g id="svg-organ-usus_besar" class="organ-interactive" onclick="selectExploreOrgan('usus_besar')">
+                        <path d="M124 298 L124 256 C124 248, 176 248, 176 256 L176 296 C176 304, 154 304, 150 310" 
+                              fill="none" stroke="#d97706" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M124 298 L124 256 C124 248, 176 248, 176 256 L176 296 C176 304, 154 304, 150 310" 
+                              fill="none" stroke="#fef3c7" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- 8. USUS HALUS (Di tengah gulungan usus besar) -->
+                    <g id="svg-organ-usus_halus" class="organ-interactive" onclick="selectExploreOrgan('usus_halus')">
+                        <rect x="132" y="262" width="36" height="32" rx="10" fill="#f472b6" stroke="#be185d" stroke-width="2"/>
+                        <path d="M136 270 Q150 266 164 270 Q150 276 136 278 Q150 284 164 286 Q150 292 138 290" 
+                              fill="none" stroke="#fbcfe8" stroke-width="2.5" stroke-linecap="round"/>
+                    </g>
+                </svg>`;
+            }
+
+            if (mode === 'puzzle') {
+                // Tampilan Siluet dengan Target Lingkaran Drop Zone
+                const puzzleOrgans = ['otak', 'paru', 'jantung', 'hati', 'lambung', 'ginjal', 'usus_halus', 'usus_besar'];
+                let zonesHTML = '';
+                puzzleOrgans.forEach(key => {
+                    const org = ORGANS_DATA[key];
+                    zonesHTML += `
+                        <g id="dropzone-${key}" class="drop-zone" 
+                           onclick="handleZoneClick('${key}')"
+                           ondragover="handleDragOver(event, '${key}')"
+                           ondragleave="handleDragLeave(event, '${key}')"
+                           ondrop="handleDrop(event, '${key}')">
+                            <!-- Lingkaran Target -->
+                            <circle cx="${org.targetX}" cy="${org.targetY}" r="16" 
+                                    fill="rgba(255,255,255,0.85)" stroke="#10b981" stroke-width="2.5" stroke-dasharray="4 3"/>
+                            <text x="${org.targetX}" y="${org.targetY + 4}" text-anchor="middle" font-size="11" font-weight="bold" fill="#047857" pointer-events="none">?</text>
+                        </g>
+                    `;
+                });
+
+                return `
+                <svg viewBox="0 0 300 350" class="w-full h-auto drop-shadow-md">
+                    ${baseSilhouette}
+                    <!-- Garis bantu tipis posisi organ -->
+                    <line x1="150" y1="125" x2="150" y2="310" stroke="#fde68a" stroke-width="1.5" stroke-dasharray="4 4"/>
+                    <g id="puzzle-placed-layer"></g>
+                    <g id="puzzle-zones-layer">
+                        ${zonesHTML}
+                    </g>
+                </svg>`;
+            }
+        }
+
+        /* =====================================================================
+           5. NAVIGASI LAYAR & NOTIFIKASI TOAST
+           ===================================================================== */
+        function showScreen(screenId) {
+            ['screen-home', 'screen-explore', 'screen-puzzle', 'screen-quiz'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            // Tampilkan tombol Menu Utama jika bukan di layar home
+            const btnHome = document.getElementById('btn-home');
+            if (screenId === 'screen-home') {
+                btnHome.classList.add('hidden');
+            } else {
+                btnHome.classList.remove('hidden');
+            }
+        }
+
+        function goHome() {
+            playSound('click');
+            stopConfetti();
+            showScreen('screen-home');
+        }
+
+        function startMode(mode) {
+            playSound('click');
+            if (mode === 'explore') {
+                showScreen('screen-explore');
+                initExploreMode();
+            } else if (mode === 'puzzle') {
+                showScreen('screen-puzzle');
+                initPuzzleMode();
+            } else if (mode === 'quiz') {
+                showScreen('screen-quiz');
+                initQuizMode();
+            }
+        }
+
+        let toastTimeout = null;
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            const msgEl = document.getElementById('toast-message');
+
+            msgEl.textContent = message;
+            box.className = 'px-6 py-3 rounded-2xl shadow-xl font-bold text-white flex items-center gap-3 text-sm md:text-base border-2 border-white/40 ';
+
+            if (type === 'success') {
+                box.classList.add('bg-emerald-500');
+                icon.className = 'fas fa-check-circle text-xl';
+            } else if (type === 'error') {
+                box.classList.add('bg-rose-500');
+                icon.className = 'fas fa-times-circle text-xl';
+            } else {
+                box.classList.add('bg-sky-600');
+                icon.className = 'fas fa-info-circle text-xl';
+            }
+
+            container.classList.remove('opacity-0', '-translate-y-4');
+            container.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                container.classList.remove('opacity-100', 'translate-y-0');
+                container.classList.add('opacity-0', '-translate-y-4');
+            }, 2400);
+        }
+
+        /* =====================================================================
+           6. LOGIKA MODE 1: JELAJAH ORGAN (ENSIKLOPEDIA INTERAKTIF)
+           ===================================================================== */
+        let currentExploreLayer = 'organs';
+        let activeExploreOrgan = 'otak';
+
+        function initExploreMode() {
+            setExploreLayer('organs');
+        }
+
+        function setExploreLayer(layer) {
+            playSound('click');
+            currentExploreLayer = layer;
+
+            const tabOrgans = document.getElementById('tab-organs');
+            const tabSkeleton = document.getElementById('tab-skeleton');
+
+            if (layer === 'organs') {
+                tabOrgans.className = 'px-4 py-2 rounded-xl font-bold text-sm bg-sky-500 text-white shadow transition';
+                tabSkeleton.className = 'px-4 py-2 rounded-xl font-bold text-sm text-slate-600 hover:bg-slate-200 transition';
+                document.getElementById('explore-svg-container').innerHTML = getHumanBodySVG('explore', 'organs');
+                renderQuickPills();
+                selectExploreOrgan('otak', false);
+            } else {
+                tabSkeleton.className = 'px-4 py-2 rounded-xl font-bold text-sm bg-slate-700 text-white shadow transition';
+                tabOrgans.className = 'px-4 py-2 rounded-xl font-bold text-sm text-slate-600 hover:bg-slate-200 transition';
+                document.getElementById('explore-svg-container').innerHTML = getHumanBodySVG('explore', 'skeleton');
+                document.getElementById('explore-quick-pills').innerHTML = `
+                    <button onclick="selectExploreOrgan('rangka')" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white text-xs font-bold shadow">
+                        <i class="fas fa-bone mr-1"></i> Rangka & Tulang Manusia
+                    </button>
+                `;
+                selectExploreOrgan('rangka', false);
+            }
+        }
+
+        function renderQuickPills() {
+            const container = document.getElementById('explore-quick-pills');
+            const keys = Object.keys(ORGANS_DATA).filter(k => !ORGANS_DATA[k].isSkeleton);
+            container.innerHTML = keys.map(key => {
+                const org = ORGANS_DATA[key];
+                return `
+                    <button id="pill-${key}" onclick="selectExploreOrgan('${key}')" 
+                            class="px-2.5 py-1 rounded-xl text-xs font-bold border transition bg-white hover:bg-sky-50 text-slate-700 border-slate-200">
+                        ${org.name}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectExploreOrgan(organKey, withSound = true) {
+            if (withSound) playSound('click');
+            activeExploreOrgan = organKey;
+            const org = ORGANS_DATA[organKey];
+            if (!org) return;
+
+            // Highlight pada SVG
+            document.querySelectorAll('.organ-interactive').forEach(el => el.classList.remove('organ-active'));
+            const svgEl = document.getElementById(`svg-organ-${organKey}`);
+            if (svgEl) svgEl.classList.add('organ-active');
+
+            // Highlight pada Quick Pills
+            document.querySelectorAll('#explore-quick-pills button').forEach(btn => {
+                btn.className = 'px-2.5 py-1 rounded-xl text-xs font-bold border transition bg-white hover:bg-sky-50 text-slate-700 border-slate-200';
+            });
+            const activePill = document.getElementById(`pill-${organKey}`);
+            if (activePill) {
+                activePill.className = 'px-2.5 py-1 rounded-xl text-xs font-bold border transition bg-sky-500 text-white border-sky-600 shadow-sm';
+            }
+
+            // Render Kartu Informasi Detail
+            const card = document.getElementById('explore-info-card');
+            card.innerHTML = `
+                <div class="animate-pop">
+                    <!-- Header Organ -->
+                    <div class="flex items-center gap-4 mb-4 pb-4 border-b-2 border-slate-200">
+                        <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-3xl shadow-md flex-shrink-0" style="background-color: ${org.color}">
+                            <i class="fas ${org.icon}"></i>
+                        </div>
+                        <div>
+                            <span class="${org.badgeBg} text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wide">
+                                ${org.system}
+                            </span>
+                            <h3 class="text-2xl md:text-3xl font-bold text-slate-800 mt-1">${org.name}</h3>
+                            <p class="text-xs md:text-sm text-slate-500 font-semibold mt-0.5">
+                                <i class="fas fa-map-marker-alt text-rose-500 mr-1"></i> Letak: ${org.location}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Fungsi Utama -->
+                    <div class="mb-4">
+                        <h4 class="font-extrabold text-slate-700 text-sm uppercase tracking-wider mb-1.5 flex items-center gap-2">
+                            <i class="fas fa-cogs text-sky-500"></i> Fungsi Utama:
+                        </h4>
+                        <p class="text-slate-700 text-base leading-relaxed font-medium bg-white p-4 rounded-2xl border border-slate-200">
+                            ${org.functionDesc}
+                        </p>
+                    </div>
+
+                    <!-- Kotak Tahukah Kamu & Cara Menjaga -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+                        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
+                            <h5 class="font-extrabold text-amber-800 text-sm mb-1 flex items-center gap-1.5">
+                                <i class="fas fa-lightbulb text-amber-500"></i> Tahukah Kamu?
+                            </h5>
+                            <p class="text-amber-950 text-xs md:text-sm font-medium leading-relaxed">
+                                ${org.funFact}
+                            </p>
+                        </div>
+
+                        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4">
+                            <h5 class="font-extrabold text-emerald-800 text-sm mb-1 flex items-center gap-1.5">
+                                <i class="fas fa-heartbeat text-emerald-500"></i> Cara Menjaga Kesehatan:
+                            </h5>
+                            <p class="text-emerald-950 text-xs md:text-sm font-medium leading-relaxed">
+                                ${org.healthTip}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =====================================================================
+           7. LOGIKA MODE 2: TEBAK & PASANG ORGAN (DRAG & DROP + KLIK)
+           ===================================================================== */
+        const PUZZLE_KEYS = ['otak', 'paru', 'jantung', 'hati', 'lambung', 'ginjal', 'usus_halus', 'usus_besar'];
+        let placedOrgans = new Set();
+        let selectedOrganForClick = null;
+        let puzzleLives = 3;
+
+        function initPuzzleMode() {
+            placedOrgans.clear();
+            selectedOrganForClick = null;
+            puzzleLives = 3;
+            updatePuzzleHUD();
+
+            // Render SVG Siluet
+            document.getElementById('puzzle-svg-container').innerHTML = getHumanBodySVG('puzzle');
+
+            // Acak urutan kartu organ di tray
+            const shuffled = [...PUZZLE_KEYS].sort(() => Math.random() - 0.5);
+            const tray = document.getElementById('puzzle-tray');
+            tray.innerHTML = shuffled.map(key => {
+                const org = ORGANS_DATA[key];
+                return `
+                    <div id="tray-card-${key}" 
+                         draggable="true"
+                         ondragstart="handleDragStart(event, '${key}')"
+                         onclick="handleTrayCardClick('${key}')"
+                         class="organ-card bg-white border-2 border-slate-200 hover:border-emerald-400 rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+                        <div class="w-11 h-11 rounded-xl flex items-center justify-center text-white text-xl flex-shrink-0 shadow-sm" style="background-color: ${org.color}">
+                            <i class="fas ${org.icon}"></i>
+                        </div>
+                        <div class="text-left overflow-hidden">
+                            <h4 class="font-bold text-slate-800 text-sm md:text-base truncate">${org.name}</h4>
+                            <p class="text-xs text-slate-500 truncate">${org.system}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updatePuzzleHUD() {
+            document.getElementById('puzzle-progress').textContent = placedOrgans.size;
+            const livesContainer = document.getElementById('puzzle-lives');
+            let heartsHTML = '';
+            for (let i = 0; i < 3; i++) {
+                if (i < puzzleLives) {
+                    heartsHTML += '<i class="fas fa-heart"></i>';
+                } else {
+                    heartsHTML += '<i class="far fa-heart text-rose-300"></i>';
+                }
+            }
+            livesContainer.innerHTML = heartsHTML;
+        }
+
+        // --- Interaksi Klik-Pilih (Sangat ramah layar sentuh / HP) ---
+        function handleTrayCardClick(key) {
+            if (placedOrgans.has(key)) return;
+            playSound('click');
+
+            // Reset seleksi sebelumnya
+            document.querySelectorAll('.organ-card').forEach(c => c.classList.remove('selected'));
+
+            if (selectedOrganForClick === key) {
+                selectedOrganForClick = null;
+            } else {
+                selectedOrganForClick = key;
+                document.getElementById(`tray-card-${key}`).classList.add('selected');
+                showToast(`Sekarang klik lingkaran posisi "${ORGANS_DATA[key].name}" di tubuh!`, 'info');
+            }
+        }
+
+        function handleZoneClick(zoneKey) {
+            if (placedOrgans.has(zoneKey)) return;
+            if (!selectedOrganForClick) {
+                playSound('click');
+                showToast('Pilih dulu salah satu kartu organ di sebelah kanan!', 'info');
+                return;
+            }
+            verifyPuzzlePlacement(selectedOrganForClick, zoneKey);
+        }
+
+        // --- Interaksi Drag & Drop (Desktop) ---
+        function handleDragStart(e, key) {
+            if (placedOrgans.has(key)) {
+                e.preventDefault();
+                return;
+            }
+            e.dataTransfer.setData('text/plain', key);
+            selectedOrganForClick = key;
+        }
+
+        function handleDragOver(e, zoneKey) {
+            e.preventDefault();
+            if (!placedOrgans.has(zoneKey)) {
+                document.getElementById(`dropzone-${zoneKey}`).classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave(e, zoneKey) {
+            document.getElementById(`dropzone-${zoneKey}`).classList.remove('drag-over');
+        }
+
+        function handleDrop(e, zoneKey) {
+            e.preventDefault();
+            document.getElementById(`dropzone-${zoneKey}`).classList.remove('drag-over');
+            const draggedKey = e.dataTransfer.getData('text/plain') || selectedOrganForClick;
+            if (draggedKey) {
+                verifyPuzzlePlacement(draggedKey, zoneKey);
+            }
+        }
+
+        // --- Verifikasi Penempatan Organ ---
+        function verifyPuzzlePlacement(organKey, targetZoneKey) {
+            if (organKey === targetZoneKey) {
+                // BENAR!
+                playSound('correct');
+                placedOrgans.add(organKey);
+                selectedOrganForClick = null;
+                updatePuzzleHUD();
+
+                const org = ORGANS_DATA[organKey];
+                showToast(`Tepat sekali! Itu posisi ${org.name}!`, 'success');
+
+                // Tandai kartu di tray sebagai selesai
+                const card = document.getElementById(`tray-card-${organKey}`);
+                card.classList.remove('selected');
+                card.classList.add('opacity-40', 'bg-emerald-50', 'border-emerald-300', 'pointer-events-none');
+                card.innerHTML += `<i class="fas fa-check-circle text-emerald-600 ml-auto text-lg"></i>`;
+
+                // Sembunyikan dropzone & tampilkan ikon organ terpasang di SVG
+                const zoneEl = document.getElementById(`dropzone-${organKey}`);
+                if (zoneEl) zoneEl.style.display = 'none';
+
+                const placedLayer = document.getElementById('puzzle-placed-layer');
+                placedLayer.innerHTML += `
+                    <g class="animate-pop">
+                        <circle cx="${org.targetX}" cy="${org.targetY}" r="16" fill="${org.color}" stroke="#ffffff" stroke-width="2.5"/>
+                        <text x="${org.targetX}" y="${org.targetY + 4}" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">${org.name.split(' ')[0]}</text>
+                    </g>
+                `;
+
+                // Cek apakah semua 8 organ sudah terpasang
+                if (placedOrgans.size === PUZZLE_KEYS.length) {
+                    setTimeout(() => {
+                        playSound('win');
+                        startConfetti();
+                        document.getElementById('puzzle-win-modal').classList.remove('hidden');
+                    }, 500);
+                }
+
+            } else {
+                // SALAH!
+                playSound('wrong');
+                puzzleLives--;
+                updatePuzzleHUD();
+
+                const svgContainer = document.getElementById('puzzle-svg-container');
+                svgContainer.classList.add('animate-shake');
+                setTimeout(() => svgContainer.classList.remove('animate-shake'), 400);
+
+                if (puzzleLives <= 0) {
+                    showToast('Nyawa habis! Ayo coba susun lagi dari awal.', 'error');
+                    setTimeout(() => initPuzzleMode(), 1500);
+                } else {
+                    showToast(`Kurang tepat! Bukan di situ letak ${ORGANS_DATA[organKey].name}.`, 'error');
+                }
+            }
+        }
+
+        function closePuzzleModal() {
+            document.getElementById('puzzle-win-modal').classList.add('hidden');
+            stopConfetti();
+        }
+
+        /* =====================================================================
+           8. LOGIKA MODE 3: KUIS DOKTER CILIK (10 PERTANYAAN)
+           ===================================================================== */
+        let quizCurrentIdx = 0;
+        let quizScore = 0;
+        let quizCorrectCount = 0;
+        let quizAnswered = false;
+        let shuffledQuiz = [];
+
+        function initQuizMode() {
+            stopConfetti();
+            quizCurrentIdx = 0;
+            quizScore = 0;
+            quizCorrectCount = 0;
+            // Acak urutan soal agar segar setiap kali main
+            shuffledQuiz = [...QUIZ_QUESTIONS].sort(() => Math.random() - 0.5);
+
+            document.getElementById('quiz-active-container').classList.remove('hidden');
+            document.getElementById('quiz-result-container').classList.add('hidden');
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const qData = shuffledQuiz[quizCurrentIdx];
+
+            document.getElementById('quiz-q-num').textContent = quizCurrentIdx + 1;
+            document.getElementById('quiz-score').textContent = quizScore;
+            document.getElementById('quiz-progress-bar').style.width = `${((quizCurrentIdx + 1) / 10) * 100}%`;
+
+            document.getElementById('quiz-q-icon').innerHTML = `<i class="fas ${qData.icon}"></i>`;
+            document.getElementById('quiz-question-text').textContent = qData.question;
+
+            // Sembunyikan feedback & tombol lanjut
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            const letters = ['A', 'B', 'C', 'D'];
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = qData.options.map((opt, idx) => `
+                <button id="quiz-opt-${idx}" onclick="selectQuizAnswer(${idx})" 
+                        class="btn-game w-full text-left bg-white hover:bg-sky-50 border-2 border-slate-200 hover:border-sky-400 rounded-2xl p-4 flex items-center gap-4 transition">
+                    <span class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 font-extrabold flex items-center justify-center flex-shrink-0 text-lg">
+                        ${letters[idx]}
+                    </span>
+                    <span class="font-bold text-slate-700 text-base md:text-lg">${opt}</span>
+                </button>
+            `).join('');
+        }
+
+        function selectQuizAnswer(selectedIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const qData = shuffledQuiz[quizCurrentIdx];
+            const isCorrect = selectedIdx === qData.correctIndex;
+
+            const feedbackBox = document.getElementById('quiz-feedback');
+            const feedbackIcon = document.getElementById('quiz-feedback-icon');
+            const feedbackTitle = document.getElementById('quiz-feedback-title');
+            const feedbackDesc = document.getElementById('quiz-feedback-desc');
+
+            // Warnai tombol jawaban
+            qData.options.forEach((_, idx) => {
+                const btn = document.getElementById(`quiz-opt-${idx}`);
+                btn.classList.add('pointer-events-none');
+                if (idx === qData.correctIndex) {
+                    btn.className = 'w-full text-left bg-emerald-100 border-2 border-emerald-500 rounded-2xl p-4 flex items-center gap-4';
+                    btn.querySelector('span:first-child').className = 'w-10 h-10 rounded-xl bg-emerald-500 text-white font-extrabold flex items-center justify-center flex-shrink-0 text-lg';
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = 'w-full text-left bg-rose-100 border-2 border-rose-500 rounded-2xl p-4 flex items-center gap-4 animate-shake';
+                    btn.querySelector('span:first-child').className = 'w-10 h-10 rounded-xl bg-rose-500 text-white font-extrabold flex items-center justify-center flex-shrink-0 text-lg';
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            if (isCorrect) {
+                playSound('correct');
+                quizScore += 10;
+                quizCorrectCount++;
+                document.getElementById('quiz-score').textContent = quizScore;
+
+                feedbackBox.className = 'rounded-2xl p-4 mb-6 border-2 bg-emerald-50 border-emerald-300 text-emerald-900 animate-pop';
+                feedbackIcon.className = 'fas fa-check-circle text-2xl mt-0.5 text-emerald-600';
+                feedbackTitle.textContent = 'Jawabanmu Benar! (+10 Poin)';
+            } else {
+                playSound('wrong');
+                feedbackBox.className = 'rounded-2xl p-4 mb-6 border-2 bg-rose-50 border-rose-300 text-rose-900 animate-pop';
+                feedbackIcon.className = 'fas fa-times-circle text-2xl mt-0.5 text-rose-600';
+                feedbackTitle.textContent = 'Ups, Kurang Tepat!';
+            }
+
+            feedbackDesc.textContent = qData.explanation;
+            feedbackBox.classList.remove('hidden');
+
+            const nextBtn = document.getElementById('quiz-next-btn');
+            nextBtn.innerHTML = quizCurrentIdx === 9 
+                ? 'Lihat Hasil Akhir <i class="fas fa-trophy ml-1"></i>' 
+                : 'Lanjut Soal Berikutnya <i class="fas fa-arrow-right ml-1"></i>';
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            playSound('click');
+            quizCurrentIdx++;
+            if (quizCurrentIdx < 10) {
+                renderQuizQuestion();
+            } else {
+                showQuizResult();
+            }
+        }
+
+        function showQuizResult() {
+            document.getElementById('quiz-active-container').classList.add('hidden');
+            document.getElementById('quiz-result-container').classList.remove('hidden');
+
+            document.getElementById('result-final-score').textContent = quizScore;
+            document.getElementById('result-correct-count').textContent = quizCorrectCount;
+
+            const titleEl = document.getElementById('result-title');
+            const subEl = document.getElementById('result-subtitle');
+            const badgeEl = document.getElementById('result-badge-icon');
+
+            if (quizScore >= 80) {
+                playSound('win');
+                startConfetti();
+                titleEl.textContent = 'Profesor Anatomi Hebat!';
+                subEl.textContent = 'Luar biasa! Pengetahuanmu tentang organ tubuh manusia sangat mengagumkan.';
+                badgeEl.innerHTML = '<i class="fas fa-crown"></i>';
+            } else if (quizScore >= 60) {
+                playSound('win');
+                startConfetti();
+                titleEl.textContent = 'Dokter Cilik Pintar!';
+                subEl.textContent = 'Bagus sekali! Kamu sudah memahami sebagian besar fungsi organ tubuh kita.';
+                badgeEl.innerHTML = '<i class="fas fa-user-md"></i>';
+            } else {
+                playSound('click');
+                titleEl.textContent = 'Asisten Medis Semangat!';
+                subEl.textContent = 'Terus berlatih ya! Coba buka Mode Jelajah Organ untuk belajar lebih banyak lagi.';
+                badgeEl.innerHTML = '<i class="fas fa-book-medical"></i>';
+            }
+        }
+
+        /* =====================================================================
+           9. EFEK CONFETTI PERAYAAN (CANVAS RINGAN)
+           ===================================================================== */
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        function startConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#f43f5e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+            confettiParticles = [];
+
+            for (let i = 0; i < 120; i++) {
+                confettiParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 10 + 6,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 3 + 2,
+                    speedX: Math.random() * 2 - 1,
+                    angle: Math.random() * 360,
+                    spin: Math.random() * 6 - 3
+                });
+            }
+
+            function renderConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                confettiParticles.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.angle += p.spin;
+                    if (p.y > canvas.height) p.y = -10;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                confettiAnimId = requestAnimationFrame(renderConfetti);
+            }
+            renderConfetti();
+        }
+
+        function stopConfetti() {
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+            const canvas = document.getElementById('confetti-canvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            if (canvas) {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+        });
+    </script>
+</body>
+</html>
